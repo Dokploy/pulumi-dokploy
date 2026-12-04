@@ -1,0 +1,54 @@
+name: Release on merge
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    if: >-
+      github.event.pull_request.merged &&
+      (contains(github.event.pull_request.labels.*.name, 'release/patch') ||
+       contains(github.event.pull_request.labels.*.name, 'release/minor') ||
+       contains(github.event.pull_request.labels.*.name, 'release/major'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - name: Next version
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || echo v0.0.0)"
+          IFS=. read -r maj min pat <<<"${latest#v}"
+          case " $LABELS " in
+            *" release/major "*) maj=$((maj + 1)); min=0; pat=0 ;;
+            *" release/minor "*) min=$((min + 1)); pat=0 ;;
+            *) pat=$((pat + 1)) ;;
+          esac
+          echo "version=$maj.$min.$pat" >> "$GITHUB_OUTPUT"
+      - name: Create tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.next.outputs.version }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$SHA"
+
+  # Tags pushed with GITHUB_TOKEN do not start workflows, so the release runs here.
+  release:
+    needs: tag
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.tag.outputs.version }}
+    secrets: inherit

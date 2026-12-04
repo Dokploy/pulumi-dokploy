@@ -1,0 +1,197 @@
+{
+    "auto-aliasing": {
+        "resources": {
+            "dokploy_application": {
+                "current": "dokploy:index/application:Application",
+                "fields": {
+                    "args": {
+                        "maxItemsOne": false
+                    },
+                    "bitbucket": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    },
+                    "gitea": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    },
+                    "github": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    },
+                    "gitlab": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    }
+                }
+            },
+            "dokploy_compose": {
+                "current": "dokploy:index/compose:Compose",
+                "fields": {
+                    "bitbucket": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    },
+                    "gitea": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    },
+                    "github": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    },
+                    "gitlab": {
+                        "fields": {
+                            "watch_paths": {
+                                "maxItemsOne": false
+                            }
+                        }
+                    }
+                }
+            },
+            "dokploy_database_backup": {
+                "current": "dokploy:index/databaseBackup:DatabaseBackup"
+            },
+            "dokploy_deployment": {
+                "current": "dokploy:index/deployment:Deployment"
+            },
+            "dokploy_destination": {
+                "current": "dokploy:index/destination:Destination",
+                "fields": {
+                    "additional_flags": {
+                        "maxItemsOne": false
+                    }
+                }
+            },
+            "dokploy_domain": {
+                "current": "dokploy:index/domain:Domain",
+                "fields": {
+                    "middlewares": {
+                        "maxItemsOne": false
+                    }
+                }
+            },
+            "dokploy_environment": {
+                "current": "dokploy:index/environment:Environment"
+            },
+            "dokploy_mariadb": {
+                "current": "dokploy:index/mariadb:Mariadb"
+            },
+            "dokploy_mongo": {
+                "current": "dokploy:index/mongo:Mongo"
+            },
+            "dokploy_mount": {
+                "current": "dokploy:index/mount:Mount"
+            },
+            "dokploy_mysql": {
+                "current": "dokploy:index/mysql:Mysql"
+            },
+            "dokploy_port": {
+                "current": "dokploy:index/port:Port"
+            },
+            "dokploy_postgres": {
+                "current": "dokploy:index/postgres:Postgres"
+            },
+            "dokploy_project": {
+                "current": "dokploy:index/project:Project"
+            },
+            "dokploy_redis": {
+                "current": "dokploy:index/redis:Redis"
+            },
+            "dokploy_registry": {
+                "current": "dokploy:index/registry:Registry"
+            },
+            "dokploy_schedule": {
+                "current": "dokploy:index/schedule:Schedule"
+            },
+            "dokploy_server": {
+                "current": "dokploy:index/server:Server",
+                "fields": {
+                    "telemetry_provider_ids": {
+                        "maxItemsOne": false
+                    }
+                }
+            },
+            "dokploy_ssh_key": {
+                "current": "dokploy:index/sshKey:SshKey"
+            },
+            "dokploy_volume_backup": {
+                "current": "dokploy:index/volumeBackup:VolumeBackup"
+            }
+        },
+        "datasources": {
+            "dokploy_environment": {
+                "current": "dokploy:index/getEnvironment:getEnvironment"
+            },
+            "dokploy_github_provider": {
+                "current": "dokploy:index/getGithubProvider:getGithubProvider"
+            },
+            "dokploy_organization": {
+                "current": "dokploy:index/getOrganization:getOrganization"
+            },
+            "dokploy_project": {
+                "current": "dokploy:index/getProject:getProject"
+            },
+            "dokploy_registry": {
+                "current": "dokploy:index/getRegistry:getRegistry"
+            },
+            "dokploy_server": {
+                "current": "dokploy:index/getServer:getServer",
+                "fields": {
+                    "telemetry_provider_ids": {
+                        "maxItemsOne": false
+                    }
+                }
+            },
+            "dokploy_ssh_key": {
+                "current": "dokploy:index/getSshKey:getSshKey"
+            }
+        }
+    },
+    "auto-settings": {},
+    "default-resource-schema-fixups": {
+        "resources": {
+            "dokploy_application": {},
+            "dokploy_compose": {},
+            "dokploy_database_backup": {},
+            "dokploy_deployment": {},
+            "dokploy_destination": {},
+            "dokploy_domain": {},
+            "dokploy_environment": {},
+            "dokploy_mariadb": {},
+            "dokploy_mongo": {},
+            "dokploy_mount": {},
+            "dokploy_mysql": {},
+            "dokploy_port": {},
+            "dokploy_postgres": {},
+            "dokploy_project": {},
+            "dokploy_redis": {},
+            "dokploy_registry": {},
+            "dokploy_schedule": {},
+            "dokploy_server": {},
+            "dokploy_ssh_key": {},
+            "dokploy_volume_backup": {}
+        }
+    }
+}

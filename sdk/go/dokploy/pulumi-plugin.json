@@ -1,0 +1,6 @@
+{
+  "resource": true,
+  "name": "dokploy",
+  "version": "0.1.0-alpha.0+dev",
+  "server": "github://api.github.com/Dokploy/pulumi-dokploy"
+}

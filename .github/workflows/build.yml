@@ -1,0 +1,76 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      version:
+        description: Provider version without the "v" prefix
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PROVIDER_VERSION: ${{ inputs.version || '0.1.0-alpha.0+dev' }}
+  PULUMI_VERSION: 3.279.0
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: provider/go.mod
+          cache-dependency-path: |
+            provider/go.sum
+            sdk/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+        with:
+          pulumi-version: ${{ env.PULUMI_VERSION }}
+      - name: Upstream is a released module
+        run: |
+          if grep -q '^replace github.com/Dokploy/terraform-provider-dokploy' provider/go.mod; then
+            echo "::error::provider/go.mod replaces the Terraform provider with a local path; run scripts/regen.sh X.Y.Z"
+            exit 1
+          fi
+      - run: make lint
+      - run: make test_provider
+      - run: make tfgen provider build_sdks
+      - name: Generated code is committed
+        if: ${{ !inputs.version }}
+        run: |
+          git diff --exit-code -- provider sdk
+          test -z "$(git status --porcelain -- provider sdk)"
+      - run: make provider_dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdks
+          retention-days: 7
+          path: |
+            sdk/nodejs/bin/
+            sdk/python/bin/dist/
+            sdk/dotnet/bin/Debug/*.nupkg
+            sdk/go/

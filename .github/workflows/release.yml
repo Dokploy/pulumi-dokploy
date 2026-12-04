@@ -1,0 +1,146 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_call:
+    inputs:
+      version:
+        description: Version without the "v" prefix; its tag must exist
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  github_release:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      # Pulumi downloads the plugin from here (pluginDownloadURL github://api.github.com/Dokploy/pulumi-dokploy).
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          files: dist/*
+
+  npm:
+    needs: [version, github_release]
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdks
+          path: sdks
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing (OIDC, npm 11.5.1+). Releases run through
+      # workflow_call, so the token names the caller: register
+      # release-on-merge.yml with environment npm as the publisher of
+      # @dokploy/pulumi on npmjs.com. No token is stored.
+      - run: npm install -g npm@11.6.2
+      - name: Publish @dokploy/pulumi
+        env:
+          TAG: ${{ needs.version.outputs.prerelease == 'true' && 'dev' || 'latest' }}
+        run: npm publish sdks/nodejs/bin --access public --provenance --tag "$TAG"
+
+  pypi:
+    needs: [version, github_release]
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdks
+          path: sdks
+      # Trusted publishing: register release-on-merge.yml (the workflow_call
+      # caller) with environment pypi as a publisher of dokploy-pulumi on
+      # PyPI, plus release.yml for tags pushed by hand.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: sdks/python/bin/dist/
+
+  nuget:
+    needs: [version, github_release]
+    runs-on: ubuntu-24.04
+    environment: nuget
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdks
+          path: sdks
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish Dokploy.Pulumi
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "sdks/dotnet/bin/Debug/*.nupkg" \
+            --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  go:
+    needs: [version, github_release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.version.outputs.version }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdks
+          path: sdks
+      # The committed Go SDK carries the dev version; the sdk/ module tag points
+      # at a detached commit with the SDK generated for this release.
+      - name: Tag the Go SDK
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          rm -rf sdk/go && cp -R sdks/go sdk/go
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sdk/go
+          git commit --allow-empty -m "Go SDK v$VERSION"
+          git tag "sdk/v$VERSION"
+          git push origin "sdk/v$VERSION"

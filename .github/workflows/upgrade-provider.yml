@@ -1,0 +1,103 @@
+name: Upgrade provider
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Terraform provider version without the "v" prefix; empty means the latest release
+        type: string
+        required: false
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-provider
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: Dokploy/terraform-provider-dokploy
+  PULUMI_VERSION: 3.279.0
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Target version
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION#v}"
+          if [ -z "$version" ]; then
+            version="$(gh release view -R "$UPSTREAM_REPO" --json tagName --jq .tagName)"
+            version="${version#v}"
+          fi
+          current="$(cd provider && go mod edit -json | jq -r --arg m "github.com/$UPSTREAM_REPO" '.Require[] | select(.Path == $m) | .Version')"
+          echo "Upstream v$version, current $current"
+          if [ "v$version" = "$current" ]; then
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The release bump follows the upstream one, as ci-mgmt's inferred versioning does.
+          IFS=. read -r nmaj nmin _ <<<"${version%%-*}"
+          IFS=. read -r cmaj cmin _ <<<"${current#v}"
+          bump=patch
+          if [ "$nmaj" != "$cmaj" ]; then bump=major; elif [ "$nmin" != "$cmin" ]; then bump=minor; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.target.outputs.version != ''
+        with:
+          go-version-file: provider/go.mod
+          cache-dependency-path: provider/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.target.outputs.version != ''
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.target.outputs.version != ''
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.target.outputs.version != ''
+        with:
+          dotnet-version: 8.0.x
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+        if: steps.target.outputs.version != ''
+        with:
+          pulumi-version: ${{ env.PULUMI_VERSION }}
+      - name: Regenerate
+        if: steps.target.outputs.version != ''
+        env:
+          INSTALL_PLUGIN: "0"
+          VERSION: ${{ steps.target.outputs.version }}
+        run: scripts/regen.sh "$VERSION"
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        if: steps.target.outputs.version != ''
+        with:
+          # A PAT or app token is needed for the PR to trigger the Build and Test workflows.
+          token: ${{ secrets.UPGRADE_PR_TOKEN || github.token }}
+          branch: upgrade-terraform-provider-dokploy
+          delete-branch: true
+          commit-message: "Upgrade terraform-provider-dokploy to v${{ steps.target.outputs.version }}"
+          title: "Upgrade terraform-provider-dokploy to v${{ steps.target.outputs.version }}"
+          body: |
+            Regenerates the schema and SDKs from [terraform-provider-dokploy v${{ steps.target.outputs.version }}](https://github.com/${{ env.UPSTREAM_REPO }}/releases/tag/v${{ steps.target.outputs.version }}).
+
+            Merging releases a new ${{ steps.target.outputs.bump }} version (label `release/${{ steps.target.outputs.bump }}`).
+          labels: |
+            upgrade
+            release/${{ steps.target.outputs.bump }}
+          add-paths: |
+            provider
+            sdk

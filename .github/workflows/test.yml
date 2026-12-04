@@ -1,0 +1,58 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PULUMI_VERSION: 3.279.0
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: provider/go.mod
+          cache-dependency-path: provider/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+        with:
+          pulumi-version: ${{ env.PULUMI_VERSION }}
+      - name: Upstream version
+        id: upstream
+        run: echo "version=$(make -s upstream_version)" >> "$GITHUB_OUTPUT"
+      # The Terraform provider owns the script that installs a throwaway Dokploy
+      # pinned to the version it is tested against.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Dokploy/terraform-provider-dokploy
+          ref: ${{ steps.upstream.outputs.version }}
+          path: .upstream
+          persist-credentials: false
+      - name: Install Dokploy
+        run: .upstream/scripts/bootstrap-acc.sh
+      - run: make provider build_nodejs build_python install_plugin
+      - run: make test
+      - name: Dokploy logs
+        if: failure()
+        run: docker service logs --tail 300 dokploy || true

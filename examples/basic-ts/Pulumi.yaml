@@ -1,0 +1,3 @@
+name: dokploy-basic-ts
+runtime: nodejs
+description: Creates a Dokploy project and environment.

@@ -1,0 +1,7 @@
+name: dokploy-basic-py
+runtime:
+  name: python
+  options:
+    toolchain: pip
+    virtualenv: ../../.venv
+description: Creates a Dokploy project and environment.
