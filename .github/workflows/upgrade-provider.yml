@@ -7,8 +7,6 @@ on:
         description: Terraform provider version without the "v" prefix; empty means the latest release
         type: string
         required: false
-  schedule:
-    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -39,8 +37,13 @@ jobs:
         run: |
           version="${INPUT_VERSION#v}"
           if [ -z "$version" ]; then
-            version="$(gh release view -R "$UPSTREAM_REPO" --json tagName --jq .tagName)"
+            version="$(gh release view -R "$UPSTREAM_REPO" --json tagName --jq .tagName 2>/dev/null || true)"
             version="${version#v}"
+          fi
+          if [ -z "$version" ]; then
+            echo "No upstream release yet, nothing to do"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           current="$(cd provider && go mod edit -json | jq -r --arg m "github.com/$UPSTREAM_REPO" '.Require[] | select(.Path == $m) | .Version')"
           echo "Upstream v$version, current $current"
