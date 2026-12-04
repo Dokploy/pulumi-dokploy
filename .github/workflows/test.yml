@@ -40,7 +40,13 @@ jobs:
           pulumi-version: ${{ env.PULUMI_VERSION }}
       - name: Upstream version
         id: upstream
-        run: echo "version=$(make -s upstream_version)" >> "$GITHUB_OUTPUT"
+        run: |
+          v="$(make -s upstream_version)"
+          # A Go pseudo-version is not a git ref; check out the commit it points to.
+          if [[ "$v" =~ [0-9]{14}-[0-9a-f]{12}$ ]]; then
+            v="$(cd provider && go mod download -json "github.com/Dokploy/terraform-provider-dokploy@$v" | jq -r .Origin.Hash)"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       # The Terraform provider owns the script that installs a throwaway Dokploy
       # pinned to the version it is tested against.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
