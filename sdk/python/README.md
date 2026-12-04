@@ -160,7 +160,8 @@ the `provider/cmd/*` directories and `PACK` in the [Makefile](Makefile).
 ### Releases
 
 - A Terraform provider release runs `gh workflow run upgrade-provider.yml -R Dokploy/pulumi-dokploy -f
-  version=X.Y.Z`; a daily cron does the same with the latest release. The workflow opens a PR with the
+  version=X.Y.Z` (needs the `PULUMI_REPO_TOKEN` secret in that repository); running it by hand without a
+  version takes the latest release, and does nothing if there is none. The workflow opens a PR with the
   regenerated schema and SDKs, labeled `release/major|minor|patch` after the upstream bump.
 - Merging a PR with a `release/*` label tags the next version and runs the release. Pushing a `vX.Y.Z`
   tag by hand does the same.
