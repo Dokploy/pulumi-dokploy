@@ -22,8 +22,8 @@ cloud.google.com/go/trace v1.16.0 h1:GmQovzFc5F0CNfl0VLgL64aoTtu7xsM0YajW2GlG9+E
 cloud.google.com/go/trace v1.16.0/go.mod h1:r+bdAn16dKLSV1G2D5v3e58IlQlizfxWrUfjx7kM7X0=
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/Dokploy/terraform-provider-dokploy v0.0.0-20261204140124-0decc20f7a6b h1:hLkBBWJD9S9xNEGaffkgG+P/ZeYbMhVkuGjw/zE4a90=
-github.com/Dokploy/terraform-provider-dokploy v0.0.0-20261204140124-0decc20f7a6b/go.mod h1:tineMt3pTTOlMoiTX2PqPy3YT2rHFVnEAfumjsk/EGY=
+github.com/Dokploy/terraform-provider-dokploy v0.0.0-20261204141816-32381af00547 h1:FE6WvIEA95NgKw6g9vC3ZrRlYxpGlO2VufZD0xDpIP0=
+github.com/Dokploy/terraform-provider-dokploy v0.0.0-20261204141816-32381af00547/go.mod h1:tineMt3pTTOlMoiTX2PqPy3YT2rHFVnEAfumjsk/EGY=
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.35.0 h1:bN1gA3of5bXtbnLsRPrwfmbbe7A5UWFlcTHseujLnpc=
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.35.0/go.mod h1:Yj5vHEz/aAepZGliRJsA6uvHAVAQyEwajq9ORCHPxzM=
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.59.0 h1:c/Ivw7FuawPLfrr+zB0LZKeCchO2cAHQpF2qZ6OV7rQ=

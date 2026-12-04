@@ -3,7 +3,7 @@ module github.com/Dokploy/pulumi-dokploy/provider
 go 1.26.10
 
 require (
-	github.com/Dokploy/terraform-provider-dokploy v0.0.0-20261204140124-0decc20f7a6b
+	github.com/Dokploy/terraform-provider-dokploy v0.0.0-20261204141816-32381af00547
 	github.com/pulumi/pulumi-terraform-bridge/v3 v3.144.0
 )
 
